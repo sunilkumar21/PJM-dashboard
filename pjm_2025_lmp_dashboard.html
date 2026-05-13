@@ -1,0 +1,183 @@
+
+<h2 class="sr-only">PJM 2025 Day-Ahead LMP Dashboard showing intraday price profile and peak vs off-peak spread analysis across zones and hubs</h2>
+
+<style>
+  .dash-wrap { padding: 1.5rem 0; font-family: var(--font-sans); }
+  .meta-row { display: flex; gap: 10px; margin-bottom: 1.5rem; flex-wrap: wrap; }
+  .kpi { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 0.9rem 1.1rem; flex: 1; min-width: 130px; }
+  .kpi-label { font-size: 12px; color: var(--color-text-secondary); margin: 0 0 4px; }
+  .kpi-val { font-size: 22px; font-weight: 500; color: var(--color-text-primary); margin: 0; }
+  .kpi-sub { font-size: 11px; color: var(--color-text-tertiary); margin: 2px 0 0; }
+  .section-title { font-size: 13px; font-weight: 500; color: var(--color-text-secondary); text-transform: uppercase; letter-spacing: 0.06em; margin: 0 0 0.75rem; }
+  .chart-card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 1.25rem; margin-bottom: 1.25rem; }
+  .legend-row { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 12px; font-size: 12px; color: var(--color-text-secondary); }
+  .leg-dot { width: 10px; height: 10px; border-radius: 2px; display: inline-block; margin-right: 4px; vertical-align: middle; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
+  @media (max-width: 600px) { .grid-2 { grid-template-columns: 1fr; } }
+</style>
+
+<div class="dash-wrap">
+
+  <div class="meta-row">
+    <div class="kpi">
+      <p class="kpi-label">PJM-RTO annual avg</p>
+      <p class="kpi-val">$47.88</p>
+      <p class="kpi-sub">All hours · $/MWh</p>
+    </div>
+    <div class="kpi">
+      <p class="kpi-label">System peak avg</p>
+      <p class="kpi-val">$57.13</p>
+      <p class="kpi-sub">HE 8–23 weekdays</p>
+    </div>
+    <div class="kpi">
+      <p class="kpi-label">System off-peak avg</p>
+      <p class="kpi-val">$39.45</p>
+      <p class="kpi-sub">Nights · weekends</p>
+    </div>
+    <div class="kpi">
+      <p class="kpi-label">Avg peak/off-peak spread</p>
+      <p class="kpi-val">$17.68</p>
+      <p class="kpi-sub">PJM-RTO · $/MWh</p>
+    </div>
+  </div>
+
+  <div class="chart-card">
+    <p class="section-title">Intraday LMP profile — PJM-RTO (HE 1–24, 2025 annual avg $/MWh)</p>
+    <div class="legend-row">
+      <span><span class="leg-dot" style="background:#185FA5;"></span>PJM-RTO</span>
+      <span><span class="leg-dot" style="background:#D85A30;"></span>BGE (highest zone)</span>
+      <span><span class="leg-dot" style="background:#0F6E56;"></span>Chicago Hub (lowest hub)</span>
+      <span style="margin-left:auto; color: var(--color-text-tertiary); font-size:11px;">Shaded = off-peak hours</span>
+    </div>
+    <div style="position:relative; width:100%; height:280px;">
+      <canvas id="intradayChart" role="img" aria-label="Line chart showing average hourly LMP for PJM-RTO across hours 1 through 24, peaking around hour 18 to 20 near $70/MWh and troughing overnight near $32/MWh">Average hourly LMP ranges from about $32/MWh overnight to $70/MWh in evening peak hours.</canvas>
+    </div>
+  </div>
+
+  <div class="grid-2">
+
+    <div class="chart-card">
+      <p class="section-title">Peak vs off-peak — all zones & hubs</p>
+      <div class="legend-row">
+        <span><span class="leg-dot" style="background:#185FA5;"></span>Off-peak</span>
+        <span><span class="leg-dot" style="background:#D85A30;"></span>Peak</span>
+      </div>
+      <div style="position:relative; width:100%; height:640px;">
+        <canvas id="peakChart" role="img" aria-label="Horizontal bar chart comparing peak and off-peak average LMP for all PJM zones and hubs. BGE and DOM show the highest values.">BGE peaks near $69/MWh off-peak $46/MWh. DOM peaks near $74/MWh off-peak $47/MWh. Hubs are generally lower.</canvas>
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <p class="section-title">Peak/off-peak spread ranking — $/MWh</p>
+      <div class="legend-row">
+        <span><span class="leg-dot" style="background:#3B6D11;"></span>Hubs</span>
+        <span><span class="leg-dot" style="background:#D85A30;"></span>Zones</span>
+      </div>
+      <div style="position:relative; width:100%; height:640px;">
+        <canvas id="spreadChart" role="img" aria-label="Horizontal bar chart of peak vs off-peak price spread ranked for all locations. DOM has the highest spread above $27. PECO has the lowest near $13.">DOM leads with $27 spread. BGE second at $22. Hubs cluster between $14-18. PECO lowest at $13.</canvas>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const hourlyRTO = [36.85,34.07,31.70,31.22,32.17,35.98,47.87,55.23,43.57,39.58,40.04,40.63,41.45,42.91,43.90,46.94,54.59,66.73,70.54,70.46,60.17,50.30,43.64,38.58];
+const hourlyBGE = [42.94,39.65,36.93,36.85,38.92,45.47,63.77,74.12,53.00,46.03,46.50,48.52,50.66,53.79,56.56,61.54,70.95,86.92,91.78,92.09,77.41,63.44,53.74,45.41];
+const hourlyChicago = [27.96,25.07,22.47,21.48,21.66,23.85,32.93,41.87,35.85,32.85,33.49,33.62,34.23,34.94,35.36,37.32,43.02,53.67,60.22,62.51,53.70,44.25,37.15,31.21];
+const hours = Array.from({length:24},(_,i)=>`HE ${i+1}`);
+
+const offPeakBg = 'rgba(59,109,17,0.07)';
+
+const intradayCtx = document.getElementById('intradayChart').getContext('2d');
+
+const offPeakPlugin = {
+  id:'offPeakShade',
+  beforeDraw(chart){
+    const {ctx, chartArea:{left,right,top,bottom}, scales:{x}} = chart;
+    if(!x) return;
+    const shade = (a,b) => {
+      const x0 = x.getPixelForValue(a);
+      const x1 = x.getPixelForValue(b);
+      ctx.save();
+      ctx.fillStyle = 'rgba(120,120,120,0.08)';
+      ctx.fillRect(x0, top, x1-x0, bottom-top);
+      ctx.restore();
+    };
+    shade(0,6);
+    shade(22,23);
+  }
+};
+
+new Chart(intradayCtx, {
+  type:'line',
+  plugins:[offPeakPlugin],
+  data:{
+    labels: hours,
+    datasets:[
+      {label:'PJM-RTO', data:hourlyRTO, borderColor:'#185FA5', backgroundColor:'rgba(24,95,165,0.08)', borderWidth:2.5, pointRadius:3, pointBackgroundColor:'#185FA5', tension:0.35, fill:true},
+      {label:'BGE', data:hourlyBGE, borderColor:'#D85A30', backgroundColor:'transparent', borderWidth:2, pointRadius:2, tension:0.35, borderDash:[6,3]},
+      {label:'Chicago Hub', data:hourlyChicago, borderColor:'#0F6E56', backgroundColor:'transparent', borderWidth:2, pointRadius:2, tension:0.35, borderDash:[3,3]}
+    ]
+  },
+  options:{
+    responsive:true, maintainAspectRatio:false,
+    plugins:{legend:{display:false}, tooltip:{callbacks:{label: c => ` ${c.dataset.label}: $${c.parsed.y.toFixed(2)}/MWh`}}},
+    scales:{
+      x:{grid:{color:'rgba(128,128,128,0.1)'}, ticks:{font:{size:11}, color:'#888', maxRotation:0}},
+      y:{grid:{color:'rgba(128,128,128,0.1)'}, ticks:{font:{size:11}, color:'#888', callback: v=>`$${v}`}, title:{display:true, text:'$/MWh', font:{size:11}, color:'#888'}}
+    }
+  }
+});
+
+const locations = ['DOM','BGE','PEPCO','MID-ATL/APS','CHICAGO HUB','N ILLINOIS HUB','COMED','WESTERN HUB','PJM-RTO','APS','DAY','DPL','EASTERN HUB','ATSI','AEP','DEOK','PENELEC','OHIO HUB','EKPC','DUQ','METED','DOMINION HUB','OVEC','NEW JERSEY HUB','JCPL','AECO','PPL','PSEG','PECO','RECO'];
+const offPeakVals = [47.14,46.69,45.88,42.69,28.27,28.22,28.21,41.68,39.45,40.17,39.11,39.11,38.54,38.61,38.76,38.19,41.33,38.28,37.81,37.26,35.55,42.87,37.00,35.62,35.45,35.30,33.17,35.88,34.65,39.34];
+const peakVals   = [74.19,69.11,67.70,62.68,45.94,45.90,45.89,59.65,57.13,55.82,54.45,55.03,54.15,53.78,53.54,52.69,57.37,52.86,52.03,51.52,52.43,59.67,51.09,49.29,49.04,48.80,46.92,49.76,47.72,54.26];
+const spreads    = [27.06,22.42,21.83,19.99,17.67,17.68,17.67,17.96,17.68,15.65,15.34,15.92,15.61,15.17,14.78,14.50,16.04,14.58,14.22,14.27,16.89,16.80,14.09,13.68,13.59,13.50,13.75,13.88,13.07,14.92];
+const isHub = l => ['CHICAGO HUB','N ILLINOIS HUB','WESTERN HUB','EASTERN HUB','OHIO HUB','DOMINION HUB','NEW JERSEY HUB'].includes(l);
+
+const peakCtx = document.getElementById('peakChart').getContext('2d');
+new Chart(peakCtx, {
+  type:'bar',
+  data:{
+    labels: locations,
+    datasets:[
+      {label:'Off-peak', data:offPeakVals, backgroundColor:'rgba(24,95,165,0.65)', borderWidth:0, borderRadius:2},
+      {label:'Peak', data:peakVals, backgroundColor:'rgba(216,90,48,0.75)', borderWidth:0, borderRadius:2}
+    ]
+  },
+  options:{
+    indexAxis:'y', responsive:true, maintainAspectRatio:false,
+    plugins:{legend:{display:false}, tooltip:{callbacks:{label: c=>`${c.dataset.label}: $${c.parsed.x.toFixed(2)}/MWh`}}},
+    scales:{
+      x:{grid:{color:'rgba(128,128,128,0.1)'}, ticks:{font:{size:10}, color:'#888', callback:v=>`$${v}`}},
+      y:{grid:{display:false}, ticks:{font:{size:10}, color:'#888'}}
+    }
+  }
+});
+
+const locSorted = [...locations].map((l,i)=>({l,s:spreads[i],hub:isHub(l)})).sort((a,b)=>b.s-a.s);
+const spreadCtx = document.getElementById('spreadChart').getContext('2d');
+new Chart(spreadCtx, {
+  type:'bar',
+  data:{
+    labels: locSorted.map(d=>d.l),
+    datasets:[{
+      label:'Spread',
+      data: locSorted.map(d=>d.s),
+      backgroundColor: locSorted.map(d => d.hub ? 'rgba(59,109,17,0.72)' : 'rgba(216,90,48,0.72)'),
+      borderWidth:0,
+      borderRadius:3
+    }]
+  },
+  options:{
+    indexAxis:'y', responsive:true, maintainAspectRatio:false,
+    plugins:{legend:{display:false}, tooltip:{callbacks:{label: c=>`Spread: $${c.parsed.x.toFixed(2)}/MWh`}}},
+    scales:{
+      x:{grid:{color:'rgba(128,128,128,0.1)'}, ticks:{font:{size:10}, color:'#888', callback:v=>`$${v}`}},
+      y:{grid:{display:false}, ticks:{font:{size:10}, color:'#888'}}
+    }
+  }
+});
+</script>
